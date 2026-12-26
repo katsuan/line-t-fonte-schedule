@@ -1026,7 +1026,7 @@ function buildAvailabilityWatchStatus_(watchDates, days, allSlots, at, holidays)
 
 /**
  * 空き状況のカード。草グラフのように、横に1時間ずつのマス。1日3行（日付・①・②）。日付の文字は、土曜は青、日曜・祝日は赤。
- * 空いている時間がつながるところは、最初のマスに始まり、最後のマスに終わりの時刻を書く。
+ * 空いている時間がつながるところは、最初のマスに始まり、最後のマスに終わりの時刻を書く。1マスだけなら始まり。⚽ のマスでつながりは切れる。
  * 見張る日を登録しているときは、上に「見張る日」の欄（今日から先の見張る日の様子）をいつも出す。
  * 見張る日に空きがあるとき（card.alert）は、地をうすいオレンジにして、上に「見張る日に空きがあります（12/11(金)）」の帯。見張る日の日付には「見張る日」の印。
  * 活動の予定があれば、日付の行に「⚽ 15-17時 ①」、その時間・そのコートのマスに ⚽ を入れる（コートがわからなければ空きなしのマスに）。
@@ -1219,8 +1219,16 @@ function buildAvailabilityBubble_(card, days, joinRuns, part, square, noButtons)
       if (joinRuns && last && last.state === state) last.count++;
       else runs.push({ state: state, count: 1 });
     });
-    // 空いている時間がつながるところの、最初のマスに始まりの時刻、最後のマスに終わりの時刻を書く
-    const isOpen = function (state) { return state === 'open' || state === 'view'; };
+    // 活動の時間のマスに ⚽。どのコートかわかる予定（courts）はそのコートに、わからない予定は空きなしのマスに
+    const playing = states.map(function (state, i) {
+      return !joinRuns && (dayActivities || []).some(function (a) {
+        if (!(a.start < hours[i] + 60 && a.end > hours[i])) return false;
+        return a.courts && a.courts.length ? a.courts.indexOf(courtNumber) >= 0 : state === 'closed';
+      });
+    });
+    // 空いている時間がつながるところの、最初のマスに始まりの時刻、最後のマスに終わりの時刻を書く。
+    // 1マスだけなら始まり。⚽ のマスでつながりは切れる（ウィジェットの SQriptableField と同じ）
+    const isFree = function (i) { return (states[i] === 'open' || states[i] === 'view') && !playing[i]; };
     let index = 0;
     return runs.map(function (run) {
       const first = index;
@@ -1229,17 +1237,12 @@ function buildAvailabilityBubble_(card, days, joinRuns, part, square, noButtons)
       const cell = { type: 'box', layout: 'vertical', backgroundColor: AVAILABILITY_CELL_COLORS[run.state], contents: [] };
       if (!square) cell.cornerRadius = '2px';
       if (run.count > 1) cell.flex = run.count;
-      // 活動の時間のマスに ⚽。どのコートかわかる予定（courts）はそのコートに、わからない予定は空きなしのマスに
-      const playing = !joinRuns && (dayActivities || []).some(function (a) {
-        if (!(a.start < hours[first] + 60 && a.end > hours[first])) return false;
-        return a.courts && a.courts.length ? a.courts.indexOf(courtNumber) >= 0 : run.state === 'closed';
-      });
-      if (playing) {
+      if (playing[first]) {
         cell.justifyContent = 'center';
         cell.contents.push({ type: 'text', text: '⚽', size: 'xxs', align: 'center' });
-      } else if (!joinRuns && isOpen(run.state)) {
-        const starts = first === 0 || !isOpen(states[first - 1]);
-        const ends = last === states.length - 1 || !isOpen(states[last + 1]);
+      } else if (!joinRuns && isFree(first)) {
+        const starts = first === 0 || !isFree(first - 1);
+        const ends = last === states.length - 1 || !isFree(last + 1);
         const label = starts ? hours[first] : ends ? hours[last] + 60 : null;
         if (label !== null) {
           cell.justifyContent = 'center';

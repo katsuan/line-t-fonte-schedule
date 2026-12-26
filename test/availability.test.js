@@ -85,12 +85,12 @@ test("時間帯の途中がうまっていたら、そのマスだけ空きな�
 });
 
 test("空いている時間がつながるところは、最初のマスに始まり、最後のマスに終わりの時刻を書く", () => {
-  const { reply } = setup();
-  const bubble = reply("#灘崎")[0].contents;
-  const labels = (date, mark) => {
+  const labels = (date, mark, plans) => {
+    const bubble = setup(null, plans).reply("#灘崎")[0].contents;
     let current = "";
     for (const x of bubble.body.contents) {
       if (x.type === "text" && /^\d+\/\d+\([^)]*\)$/.test(x.text)) current = x.text;
+      if (x.layout === "baseline") { current = x.contents[0].text; continue; } // ⚽ つきの日付の行
       if (current === date && x.type === "box" && x.contents.length === 2 && x.contents[0].contents[0] && x.contents[0].contents[0].text === mark) {
         return x.contents[1].contents.map((c) => (c.contents[0] ? c.contents[0].text : "."));
       }
@@ -100,6 +100,11 @@ test("空いている時間がつながるところは、最初のマスに始�
   assert.deepEqual(labels("11/10(火)", "①"), ["10", ".", "12", "."]);
   // 10-13 がつながって空き → 最初に 10、最後に 13
   assert.deepEqual(labels("11/10(火)", "②"), ["10", ".", "13", "."]);
+  // ⚽ でつながりが切れる。残りが1マスなら、前でもうしろでも始まりの時刻（終わりは出さない）
+  const plan = (from, to) => [planRow("2026-11-10", from, to, "灘崎総合公園", "⚽フットサル", "②")];
+  assert.deepEqual(labels("11/10(火)", "②", plan("10:00", "12:00")), ["⚽", "⚽", "12", "."]);
+  assert.deepEqual(labels("11/10(火)", "②", plan("11:00", "13:00")), ["10", "⚽", "⚽", "."]);
+  assert.deepEqual(labels("11/10(火)", "②", plan("10:00", "11:00")), ["⚽", "11", "13", "."]);
 });
 
 test("#灘崎 2-4w は2週後からの2週間を取る（1-3w のように1週ずらしも）。カードは直近2週間に、予約サイトと90日の表のボタン（「次の2週間」ボタンは出さない）", () => {
