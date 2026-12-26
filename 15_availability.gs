@@ -1026,7 +1026,7 @@ function buildAvailabilityWatchStatus_(watchDates, days, allSlots, at, holidays)
 
 /**
  * 空き状況のカード。草グラフのように、横に1時間ずつのマス。1日3行（日付・①・②）。日付の文字は、土曜は青、日曜・祝日は赤。
- * 空いている時間がつながるところは、最初のマスに始まり、最後のマスに終わりの時刻を書く。1マスだけなら始まり。始まりは左、終わりは右に寄せる。⚽ のマスでつながりは切れる。
+ * 空いている時間がつながるところは、最初のマスに始まり、最後のマスに終わりの時刻を書く。1マスだけなら始まり。⚽ のマスでつながりは切れる。
  * 見張る日を登録しているときは、上に「見張る日」の欄（今日から先の見張る日の様子）をいつも出す。
  * 見張る日に空きがあるとき（card.alert）は、地をうすいオレンジにして、上に「見張る日に空きがあります（12/11(金)）」の帯。見張る日の日付には「見張る日」の印。
  * 活動の予定があれば、日付の行に「⚽ 15-17時 ①」、その時間・そのコートのマスに ⚽ を入れる（コートがわからなければ空きなしのマスに）。
@@ -1247,7 +1247,7 @@ function buildAvailabilityBubble_(card, days, joinRuns, part, square, noButtons)
         if (label !== null) {
           cell.justifyContent = 'center';
           cell.contents.push({
-            type: 'text', text: formatAvailabilityMinutes_(label), size: 'xxs', align: starts ? 'start' : 'end',
+            type: 'text', text: formatAvailabilityMinutes_(label), size: 'xxs', align: 'center',
             color: run.state === 'open' ? AVAILABILITY_TEXT_COLORS.onDark : AVAILABILITY_TEXT_COLORS.onLight,
           });
         }
