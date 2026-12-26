@@ -107,6 +107,20 @@ test("空いている時間がつながるところは、最初のマスに始�
   assert.deepEqual(labels("11/10(火)", "②", plan("10:00", "11:00")), ["⚽", "11", "13", "."]);
 });
 
+test("始まりの時刻は左、終わりの時刻は右に寄せる。1マスだけの空きは左", () => {
+  const texts = [];
+  const walk = (x) => {
+    (x.contents || []).forEach(walk);
+    const t = x.backgroundColor && x.contents && x.contents[0];
+    if (t && /^\d+$/.test(t.text || "")) texts.push([t.text, t.align]);
+  };
+  walk(setup().reply("#灘崎")[0].contents.body);
+  assert.deepEqual(texts.slice(0, 4), [
+    ["10", "start"], ["12", "start"], // ① 10-11・12-13 の1マスずつ
+    ["10", "start"], ["13", "end"], // ② 10-13
+  ]);
+});
+
 test("#灘崎 2-4w は2週後からの2週間を取る（1-3w のように1週ずらしも）。カードは直近2週間に、予約サイトと90日の表のボタン（「次の2週間」ボタンは出さない）", () => {
   const asked = [];
   const { gas, reply } = setup((url, opt) => {
